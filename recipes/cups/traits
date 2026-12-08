@@ -1,0 +1,13 @@
+# Package traits — cups
+# Print server + libcups client library.  Long-lived daemon (cupsd)
+# is mostly I/O bound; client lib is small and request-driven.
+workload_profileable=no
+loop_heavy=no
+threads_self_managed=yes
+alias_clean=yes
+alignment_clean=yes
+strict_fp=no
+mp_candidate=no
+large_locality_sensitive=no
+vis_beneficial=no
+expected_outputs=binary,headers,library
