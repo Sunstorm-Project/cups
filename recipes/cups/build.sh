@@ -37,27 +37,28 @@ ac_cv_func_getifaddrs=yes
 ac_cv_func_poll=yes
 CACHE
 
-    # CUPS doesn't accept --with-sysroot, and it has its own option
-    # style (mix of --enable / --disable / --with).  Disable the
-    # optional integrations we don't have, force OpenSSL for TLS,
-    # and skip docs to keep build time down.
-    std_cross_build cups "${source_directory}" "$staging_destination" \
-        --cache-file="${source_directory}/config.cache" \
-        --disable-avahi \
-        --disable-dbus \
-        --disable-pam \
-        --disable-libusb \
-        --disable-acl \
-        --disable-systemd \
-        --disable-launchd \
-        --without-libpaper \
-        --without-perl \
-        --without-php \
-        --without-python \
-        --without-java \
-        --with-tls=openssl \
-        --with-cups-user=daemon \
-        --with-cups-group=daemon
+    # The release archive ships makefiles in its source tree.
+    cd "${source_directory}" || return
+    source_sst_cache
+    # Probe the executable link too: Solaris 7 crt1.o requires fixed addressing.
+    sed '/checking whether compiler supports -fPIE/,/PIEFLAGS="-fPIE -pie"/s/ac_fn_c_try_compile/ac_fn_c_try_link/' \
+        configure > configure.solaris || return
+    mv configure.solaris configure && chmod +x configure || return
+    DSOFLAGS="$COMMON_LDFLAGS" ./configure --host="$TARGET" --build="$BUILD" --prefix="$PREFIX" \
+        CC="$CC" CXX="$CXX" AR="$AR" AS="$AS" LD="$LD" RANLIB="$RANLIB" \
+        STRIP="$STRIP" NM="$NM" CPPFLAGS="$COMMON_CPPFLAGS" \
+        CFLAGS="$COMMON_CFLAGS" CXXFLAGS="$COMMON_CXXFLAGS" \
+        LDFLAGS="$COMMON_LDFLAGS" LIBS="$COMMON_LIBS" \
+        --cache-file=config.cache --with-dnssd=no --disable-dbus \
+        --disable-pam --disable-libusb --disable-acl --with-tls=openssl \
+        --with-cups-user=daemon --with-cups-group=daemon || return
+    logged_make "${LOGS}/cups-make.log" -j"${NPROC}" || return
+    logged_make "${LOGS}/cups-install.log" install BUILDROOT="${staging_destination}" || return
+
+    # cups-config reports flags for compilers running on the installed system.
+    local cups_config="${staging_destination}${PREFIX}/bin/cups-config"
+    sed "s|${SYSROOT}${PREFIX}|${PREFIX}|g" "$cups_config" > "$cups_config.target" || return
+    cat "$cups_config.target" > "$cups_config" && rm "$cups_config.target" || return
 
     # Stage libcups + libcupsimage + headers + pkg-config files for
     # downstream consumers (gtk+2 for GtkPrintOperation, abiword,
