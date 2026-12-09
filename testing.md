@@ -4,4 +4,6 @@ The CUPS 2.4.19 SVR4 package and its ten dependency packages installed with `pkg
 
 The packaged `ipptool` submitted a 64,815-byte PDF to the scheduler. The socket backend delivered it to a capture listener. All three IPP checks passed, the job reached the completed state, and the captured bytes matched the input. Both files had SHA-256 `ee738c8e1141bc773d4b51c91ad6760380a2eb5e3be22dbdaedca66bfa9cf4f1`.
 
-The file-backed queue reported completion without producing the expected file. Physical printer output remains untested.
+The file-backed queue reported completion without producing the expected file.
+
+On a physical SPARCstation 4, the released SPARC client and libcups ran from a temporary directory. The client submitted one labeled PCL page by IPP directly to a Brother HL-3170CDW. The printer accepted the job and reported it completed. This test covered direct client printing. Visual inspection of the sheet is pending.
